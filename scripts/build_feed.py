@@ -19,6 +19,10 @@ OUT_DIR = Path(__file__).resolve().parent.parent / "docs"
 EXCLUDED_IDS = {"6AB4SEEQCVBL", "BSZY4DKJF2WK"}  # 시향지 서비스(0원), 쇼핑백(단품 제외)
 EXCLUDED_TITLE_KEYWORDS = ("시향지", "쇼핑백", "개인결제")
 
+ARCHIVE_DUO_ID = "7PQKLDL4TNRS"
+ARCHIVE_DUO_TITLE = "HEEJAE ARCHIVE DUO 오 드 퍼퓸 대추 & 노랑무궁화 50ml × 2"
+VOLUME_SUFFIX = " 50ml"
+
 AVAILABILITY_MAP = {
     "in stock": "in_stock",
     "out of stock": "out_of_stock",
@@ -64,6 +68,18 @@ def clean_text(text: str) -> str:
     return re.sub(r"\s+", " ", (text or "").strip())
 
 
+def format_title(item_id: str, title: str) -> str:
+    """Feed title only (homepage product names are left untouched)."""
+    if item_id == ARCHIVE_DUO_ID:
+        return ARCHIVE_DUO_TITLE[:150]
+    formatted = title
+    if not formatted.startswith("HEEJAE"):
+        formatted = f"HEEJAE {formatted}"
+    if not formatted.endswith("50ml"):
+        formatted = f"{formatted}{VOLUME_SUFFIX}"
+    return formatted[:150]
+
+
 def build_records(rows: list[dict[str, str]]) -> list[dict]:
     records = []
     for row in rows:
@@ -90,9 +106,11 @@ def build_records(rows: list[dict[str, str]]) -> list[dict]:
 
         description = clean_text(row.get("description") or title)
 
+        feed_title = format_title(item_id, title)
+
         rec = {
             "item_id": item_id,
-            "title": title[:150],
+            "title": feed_title,
             "description": description[:5000],
             "url": link,
             "brand": "HEEJAE",
@@ -109,6 +127,7 @@ def build_records(rows: list[dict[str, str]]) -> list[dict]:
             "return_policy": "https://www.heejae.co.kr/benefit",
             "target_countries": ["KR"],
             "store_country": "KR",
+            "is_eligible_search": True,
         }
         if add_imgs:
             rec["additional_image_urls"] = add_imgs
@@ -155,6 +174,7 @@ def write_outputs(records: list[dict]) -> None:
         "return_policy",
         "target_countries",
         "store_country",
+        "is_eligible_search",
     ]
     csv_path = OUT_DIR / "products.csv"
     with csv_path.open("w", encoding="utf-8", newline="") as f:
