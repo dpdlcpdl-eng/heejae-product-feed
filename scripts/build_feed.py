@@ -43,9 +43,13 @@ def resolve_canonical_url(url: str) -> str:
     try:
         req = urllib.request.Request(clean, method="HEAD", headers={"User-Agent": "HEEJAE-Feed-Builder/1.0"})
         with urllib.request.urlopen(req, timeout=15) as resp:
-            final_url = resp.geturl()
-            return final_url.split("?")[0]
+            final_url = resp.geturl().split("?")[0]
+            if final_url.startswith("https://heejae.co.kr/"):
+                final_url = "https://www.heejae.co.kr/" + final_url[len("https://heejae.co.kr/") :]
+            return final_url
     except Exception:
+        if clean.startswith("https://heejae.co.kr/"):
+            clean = "https://www.heejae.co.kr/" + clean[len("https://heejae.co.kr/") :]
         return clean
 
 
@@ -93,7 +97,7 @@ def build_records(rows: list[dict[str, str]]) -> list[dict]:
             "url": link,
             "brand": "HEEJAE",
             "seller_name": "HEEJAE (희재)",
-            "seller_url": "https://heejae.co.kr",
+            "seller_url": "https://www.heejae.co.kr",
             "image_url": image_url,
             "availability": availability,
             "price": f"{price_num} KRW",
@@ -102,7 +106,7 @@ def build_records(rows: list[dict[str, str]]) -> list[dict]:
             "shipping_price": "0 KRW" if (sale_num or price_num) >= 50000 else "3000 KRW",
             "accepts_returns": True,
             "return_deadline_in_days": 7,
-            "return_policy": "https://heejae.co.kr/benefit",
+            "return_policy": "https://www.heejae.co.kr/benefit",
             "target_countries": ["KR"],
             "store_country": "KR",
         }
