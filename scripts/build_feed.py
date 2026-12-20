@@ -5,6 +5,7 @@ OpenAI ChatGPT Business Hub Product Feed (JSONL + CSV).
 """
 
 import csv
+import gzip
 import io
 import json
 import re
@@ -117,9 +118,14 @@ def build_records(rows: list[dict[str, str]]) -> list[dict]:
 def write_outputs(records: list[dict]) -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    # 1. JSONL
+    # 1. JSONL & JSONL.GZ
     jsonl_path = OUT_DIR / "products.jsonl"
     with jsonl_path.open("w", encoding="utf-8") as f:
+        for rec in records:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+    jsonl_gz_path = OUT_DIR / "products.jsonl.gz"
+    with gzip.open(jsonl_gz_path, "wt", encoding="utf-8") as f:
         for rec in records:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
